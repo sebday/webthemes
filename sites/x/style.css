@@ -4,7 +4,51 @@ body,
     background: var(--bg-primary) !important;
 }
 
+/* The icon rail shows the body colour. Chat columns use --x-black / .bg-black. */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"],
+[data-theme="dark"],
+[data-theme="light"] {
+    --x-black: var(--bg-primary) !important;
+    --x-bg-primary: var(--bg-primary) !important;
+    --x-bg-secondary: var(--bg-secondary) !important;
+    --x-bg-tertiary: var(--bg-secondary) !important;
+    --x-bg-quaternary: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary)) !important;
+    --x-bg-modal: var(--bg-secondary) !important;
+    --x-bg-sheets: var(--bg-secondary) !important;
+    --x-bg-inputs: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)) !important;
+    --x-neutral-900: var(--bg-secondary) !important;
+    --x-fg-primary: var(--text-primary) !important;
+    --x-fg-secondary: var(--text-muted) !important;
+    --x-fg-tertiary: var(--text-muted) !important;
+    --x-border-normal: var(--border) !important;
+    --x-border-divider: var(--border-subtle) !important;
+    --x-border-hover: var(--border) !important;
+    --x-hover-subtle: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+    --x-hover-faint: color-mix(in srgb, var(--text-primary) 4%, transparent) !important;
+    --x-btn-secondary: var(--bg-secondary) !important;
+    --x-btn-ghost-hover: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+}
 
+.bg-black,
+.bg-primary,
+.\@container\/chat,
+[data-testid="chat-drawer-root"],
+[data-testid="chat-drawer-main"] {
+    background-color: var(--bg-primary) !important;
+}
+
+.bg-neutral-900,
+.bg-secondary,
+.bg-tertiary,
+.bg-inputs,
+.bg-gray-0,
+.bg-gray-50,
+.bg-background,
+.hover\:bg-gray-50:hover {
+    background-color: var(--bg-secondary) !important;
+}
 
 @media (prefers-color-scheme: light) {
     .r-14lw9ot,
