@@ -31,139 +31,6 @@
   }
 
   const SHADOW_STYLE_ID = "web-themes-shadow-style";
-  let chatTimer = 0;
-  let lastChatWalk = 0;
-
-  function onX() {
-    const host = location.hostname;
-    return host === "x.com" || host === "twitter.com" || host === "mobile.x.com" || host === "mobile.twitter.com";
-  }
-
-  function chatPath() {
-    const path = location.pathname;
-    return path.indexOf("/i/chat") === 0 || path.indexOf("/messages") === 0;
-  }
-
-  function cssForShadow(css) {
-    return css.split(":root {").join(":host,:root {");
-  }
-
-  function closedShadow(node) {
-    try {
-      const dom = chrome.dom;
-      if (dom && typeof dom.openOrClosedShadowRoot === "function") return dom.openOrClosedShadowRoot(node);
-    } catch (err) {
-      /* ignore */
-    }
-    return null;
-  }
-
-  function shadowRootOf(node, closed) {
-    if (!node || node.nodeType !== 1) return null;
-    if (node.shadowRoot) return node.shadowRoot;
-    if (!closed) return null;
-    return closedShadow(node);
-  }
-
-  function collectShadows(root, list, closed) {
-    let nodes = [];
-    try {
-      nodes = root.querySelectorAll("*");
-    } catch (err) {
-      return;
-    }
-    for (let i = 0; i < nodes.length; i++) {
-      const sr = shadowRootOf(nodes[i], closed);
-      if (!sr || list.indexOf(sr) !== -1) continue;
-      list.push(sr);
-      collectShadows(sr, list, closed);
-    }
-  }
-
-  function applyShadowStyle(root, cssText) {
-    if (!root) return;
-    let el = null;
-    try {
-      el = root.getElementById(SHADOW_STYLE_ID);
-    } catch (err) {
-      return;
-    }
-    if (!el) {
-      el = document.createElement("style");
-      el.id = SHADOW_STYLE_ID;
-      try {
-        root.appendChild(el);
-      } catch (err) {
-        return;
-      }
-    } else if (root.__wtShadow === cssText && el === root.lastElementChild) {
-      return;
-    }
-    el.textContent = cssText;
-    root.__wtShadow = cssText;
-    try {
-      if (el !== root.lastElementChild) root.appendChild(el);
-    } catch (err) {
-      /* keep the sheet even if it cannot move to the end */
-    }
-  }
-
-  function isChatRoot(root) {
-    try {
-      return !!root.querySelector(
-        "[data-testid='dm-inbox-panel'],[data-testid='dm-conversation-panel'],[data-testid='dm-message-scroller'],[data-testid='dm-conversation-scroller']"
-      );
-    } catch (err) {
-      return false;
-    }
-  }
-
-  function chatTargets(list) {
-    const targets = [];
-    for (let i = 0; i < list.length; i++) {
-      const root = list[i];
-      if (!isChatRoot(root) || targets.indexOf(root) !== -1) continue;
-      targets.push(root);
-      let node = root.host;
-      while (node) {
-        const parent = node.getRootNode ? node.getRootNode() : null;
-        if (!parent || parent === document || parent === node) break;
-        if (targets.indexOf(parent) === -1) targets.push(parent);
-        node = parent.host;
-      }
-    }
-    return targets;
-  }
-
-  function pierceChatShadows(css) {
-    if (!css || !onX()) return;
-    const now = Date.now();
-    const settled = document.documentElement.__wtChatOk === css;
-    const minGap = settled ? 2000 : chatPath() ? 400 : 1500;
-    if (now - lastChatWalk < minGap) return;
-    lastChatWalk = now;
-    const list = [];
-    collectShadows(document, list, false);
-    let targets = chatTargets(list);
-    if (!targets.length && chatPath()) {
-      const deep = [];
-      collectShadows(document, deep, true);
-      targets = chatTargets(deep);
-    }
-    if (!targets.length) return;
-    const cssText = cssForShadow(css);
-    for (let i = 0; i < targets.length; i++) applyShadowStyle(targets[i], cssText);
-    document.documentElement.__wtChatOk = css;
-  }
-
-  function scheduleChatPierce() {
-    if (!onX() || !appliedCss || chatTimer) return;
-    if (!chatPath() && document.documentElement.__wtChatOk === appliedCss) return;
-    chatTimer = setTimeout(() => {
-      chatTimer = 0;
-      pierceChatShadows(appliedCss);
-    }, 200);
-  }
 
   function injectShadow(root, css) {
     if (!root || root.__wtShadow === css) return;
@@ -206,10 +73,8 @@
       if (el) el.remove();
       root.__wtShadow = "";
       const nodes = root.querySelectorAll("*");
-      const closed = arguments.length > 1 ? arguments[1] : false;
       for (let i = 0; i < nodes.length; i++) {
-        const sr = shadowRootOf(nodes[i], closed);
-        if (sr) clearShadowStyles(sr, closed);
+        if (nodes[i].shadowRoot) clearShadowStyles(nodes[i].shadowRoot);
       }
     } catch (err) {
       /* ignore */
@@ -307,15 +172,8 @@
     el.textContent = css;
     const parent = document.head || document.documentElement;
     parent.appendChild(el);
-    lastChatWalk = 0;
-    document.documentElement.__wtChatOk = "";
     try {
       pierceShadows(css);
-    } catch (err) {
-      /* the page sheet is already in place */
-    }
-    try {
-      pierceChatShadows(css);
     } catch (err) {
       /* the page sheet is already in place */
     }
@@ -327,12 +185,6 @@
     paused = true;
     const el = document.getElementById(STYLE_ID);
     if (el) el.remove();
-    document.documentElement.__wtChatOk = "";
-    try {
-      clearShadowStyles(document, onX());
-    } catch (err) {
-      /* ignore */
-    }
   }
 
   function removeCSS() {
@@ -353,7 +205,6 @@
       } catch (err) {
         /* ignore */
       }
-      scheduleChatPierce();
     }
   }
 
@@ -533,19 +384,10 @@
 
   if (window === window.top) {
     pollTimer = setInterval(pollRevision, 800);
-    setInterval(() => {
-      if (stopped || !appliedCss || !onX()) return;
-      pierceChatShadows(appliedCss);
-    }, 1000);
     let lastPath = location.pathname;
     const onPath = () => {
       if (location.pathname === lastPath) return;
       lastPath = location.pathname;
-      if (onX()) {
-        lastChatWalk = 0;
-        document.documentElement.__wtChatOk = "";
-        if (appliedCss) pierceChatShadows(appliedCss);
-      }
       if (location.hostname !== "admin.shopify.com") return;
       if (!onLiveView()) clearShadowStyles(document);
       else if (appliedCss) pierceShadows(appliedCss);
