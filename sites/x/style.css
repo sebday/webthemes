@@ -4,13 +4,16 @@ body,
     background: var(--bg-primary) !important;
 }
 
-/* The icon rail shows the body colour. Chat columns use --x-black / .bg-black. */
+/* Chat renders in a shadow tree. :host is that tree; :root covers the timeline. */
 :root,
+:host,
 :root[data-theme="dark"],
+:host[data-theme="dark"],
 :root[data-theme="light"],
+:host[data-theme="light"],
 [data-theme="dark"],
-[data-theme="light"] {
-    --x-black: var(--bg-primary) !important;
+[data-theme="light"],
+[data-chat-theme] {
     --x-bg-primary: var(--bg-primary) !important;
     --x-bg-secondary: var(--bg-secondary) !important;
     --x-bg-tertiary: var(--bg-secondary) !important;
@@ -18,6 +21,8 @@ body,
     --x-bg-modal: var(--bg-secondary) !important;
     --x-bg-sheets: var(--bg-secondary) !important;
     --x-bg-inputs: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)) !important;
+    --x-neutral-1000: var(--bg-primary) !important;
+    --x-neutral-950: var(--bg-primary) !important;
     --x-neutral-900: var(--bg-secondary) !important;
     --x-fg-primary: var(--text-primary) !important;
     --x-fg-secondary: var(--text-muted) !important;
@@ -29,13 +34,39 @@ body,
     --x-hover-faint: color-mix(in srgb, var(--text-primary) 4%, transparent) !important;
     --x-btn-secondary: var(--bg-secondary) !important;
     --x-btn-ghost-hover: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+    --chat-theme-dissolve: var(--bg-primary) !important;
+    --chat-theme-received-bubble: var(--bg-secondary) !important;
+    --chat-theme-sent-bubble: var(--bg-secondary) !important;
 }
 
-.bg-black,
-.bg-primary,
-.\@container\/chat,
+:host *,
+[data-testid="dm-inbox-panel"] *,
+[data-testid="dm-conversation-panel"] * {
+    --x-bg-primary: var(--bg-primary) !important;
+    --x-bg-secondary: var(--bg-secondary) !important;
+    --x-neutral-1000: var(--bg-primary) !important;
+    --x-neutral-900: var(--bg-secondary) !important;
+    --chat-theme-dissolve: var(--bg-primary) !important;
+    --chat-theme-received-bubble: var(--bg-secondary) !important;
+    --chat-theme-sent-bubble: var(--bg-secondary) !important;
+}
+
+:host,
+[data-testid="dm-inbox-panel"],
+[data-testid="dm-conversation-panel"],
+[data-testid="dm-conversation-content"],
+[data-testid="dm-message-list-container"],
+[data-testid="dm-message-list"],
+[data-testid="dm-message-scroller"],
+[data-testid="dm-conversation-scroller"],
 [data-testid="chat-drawer-root"],
 [data-testid="chat-drawer-main"] {
+    background-color: var(--bg-primary) !important;
+}
+
+:host .bg-black,
+.bg-primary,
+.\@container\/chat {
     background-color: var(--bg-primary) !important;
 }
 
@@ -46,8 +77,29 @@ body,
 .bg-gray-0,
 .bg-gray-50,
 .bg-background,
-.hover\:bg-gray-50:hover {
+.hover\:bg-gray-50:hover,
+[class~="dark:bg-gray-0"],
+[class~="bg-gray-50/80"],
+[class~="in-data-chat-theme:bg-(--chat-theme-received-bubble)"],
+[data-testid^="message-text-"] {
     background-color: var(--bg-secondary) !important;
+}
+
+:host input,
+:host textarea,
+:host input.bg-black,
+:host input.bg-primary,
+:host textarea.bg-black,
+:host [role="search"],
+:host [data-testid*="search"],
+:host [data-testid*="Search"],
+:host [data-testid="dm-inbox-panel"] [class~="bg-black"] {
+    background-color: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)) !important;
+}
+
+:host [data-testid="post-single-media"],
+:host [data-testid="post-single-media"] [class~="bg-black"] {
+    background-color: #000 !important;
 }
 
 @media (prefers-color-scheme: light) {
